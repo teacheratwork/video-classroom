@@ -24,7 +24,10 @@ tools/new_page.py     generator: SafeShare URL -> docs/<slug>/index.html
 1. `python -I dev/video-classroom/tools/new_page.py <url>` (from the workspace root).
    The script reads title and YouTube id from the SafeShare page using a browser
    user agent (Cloudflare lets that through). `--title` overrides the title,
-   `--slug` the folder name.
+   `--slug` the folder name. If the video already has a page (matched by the
+   SafeShare video id), the script updates it in place: same slug and URL, even
+   with a new title (prints `Page: Updated <slug>`). A *different* video with an
+   already-used title gets a `-2`, `-3`… suffix instead.
 2. Commit (`Add page: <title>`) and push to both remotes (`origin` Forgejo, `github`).
 3. Give back the URL `https://teacheratwork.github.io/video-classroom/<slug>/`.
    Pages takes ~1 minute to publish after the push.

@@ -11,6 +11,8 @@ Usage:
 
 Writes docs/<slug>/index.html and rebuilds docs/index.html (list of all pages).
 Prints the public URL to paste into Classroom.
+If the video already has a page, that page is updated in place (same slug and
+URL, even with a new --title); --slug forces a specific folder instead.
 """
 
 import argparse
@@ -107,6 +109,15 @@ INDEX_TEMPLATE = """<!doctype html>
 """
 
 
+def find_existing(target):
+    """Slug of the page that already links to this SafeShare video, if any."""
+    video_id = target.rstrip("/").rsplit("/", 1)[-1]
+    for page in sorted(DOCS.glob("*/index.html")):
+        if re.search(r'href="[^"]*/watch/%s"' % re.escape(video_id), page.read_text(encoding="utf-8")):
+            return page.parent.name
+    return None
+
+
 def rebuild_index():
     items = []
     for page in sorted(DOCS.glob("*/index.html")):
@@ -133,10 +144,15 @@ def main():
     yt = re.search(r"youtube\.com/embed/([A-Za-z0-9_-]{11})", page)
     image = ("https://i.ytimg.com/vi/%s/hqdefault.jpg" % yt.group(1)) if yt else meta(page, "og:image")
 
-    slug = args.slug or slugify(title)
+    # Same video already published: update that page in place, so the URL already
+    # pasted in Classroom stays valid (a new title does not change the slug).
+    existing = None if args.slug else find_existing(target)
+    slug = args.slug or existing or slugify(title)
     out = DOCS / slug / "index.html"
-    if out.exists() and not args.slug:
-        # Same title as an existing page: add a suffix rather than overwrite it.
+    action = "Updated" if out.exists() else "Created"
+    if out.exists() and not args.slug and not existing:
+        # Same title as a page for a different video: add a suffix rather than overwrite it.
+        action = "Created"
         n = 2
         while (DOCS / ("%s-%d" % (slug, n)) / "index.html").exists():
             n += 1
@@ -153,6 +169,7 @@ def main():
     ), encoding="utf-8")
     rebuild_index()
 
+    print("Page:  ", action, slug)
     print("Title: ", title)
     print("Image: ", image)
     print("Target:", target)
